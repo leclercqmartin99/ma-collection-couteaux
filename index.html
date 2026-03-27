@@ -1,0 +1,1292 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#1a1612">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Mes Couteaux">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <title>Ma Collection de Couteaux</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-deep: #1a1612;
+            --bg-card: #252019;
+            --bg-elevated: #2d261f;
+            --accent-gold: #c9a962;
+            --accent-copper: #b87333;
+            --text-primary: #f5f0e8;
+            --text-secondary: #a09080;
+            --text-muted: #6d6050;
+            --border-subtle: rgba(201, 169, 98, 0.15);
+            --shadow-deep: 0 8px 32px rgba(0,0,0,0.4);
+            --radius: 12px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Jost', sans-serif;
+            background: var(--bg-deep);
+            color: var(--text-primary);
+            min-height: 100vh;
+            min-height: 100dvh;
+            overflow-x: hidden;
+        }
+
+        /* Texture de fond subtile */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+            opacity: 0.03;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Header */
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: linear-gradient(to bottom, var(--bg-deep) 0%, var(--bg-deep) 70%, transparent 100%);
+            padding: 1.5rem 1.25rem 2rem;
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .logo-icon {
+            width: 32px;
+            height: 32px;
+            fill: var(--accent-gold);
+        }
+
+        .logo h1 {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 1.5rem;
+            font-weight: 400;
+            letter-spacing: 0.02em;
+            color: var(--text-primary);
+        }
+
+        .stats {
+            display: flex;
+            gap: 1.5rem;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--text-muted);
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .icon-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-secondary);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+        }
+
+        .icon-btn:active {
+            transform: scale(0.95);
+            background: var(--bg-elevated);
+        }
+
+        .icon-btn svg {
+            width: 18px;
+            height: 18px;
+        }
+
+        .header-actions .stats {
+            margin-left: 0.5rem;
+        }
+
+        .stat-value {
+            color: var(--accent-gold);
+            font-weight: 500;
+        }
+
+        /* Bouton Ajouter */
+        .add-btn {
+            position: fixed;
+            bottom: 2rem;
+            right: 1.25rem;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent-gold) 0%, var(--accent-copper) 100%);
+            border: none;
+            color: var(--bg-deep);
+            font-size: 2rem;
+            font-weight: 300;
+            cursor: pointer;
+            box-shadow: var(--shadow-deep), 0 0 30px rgba(201, 169, 98, 0.3);
+            z-index: 90;
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease;
+        }
+
+        .add-btn:active {
+            transform: scale(0.95);
+        }
+
+        /* Grille de couteaux */
+        .collection {
+            padding: 0 1.25rem 6rem;
+            position: relative;
+            z-index: 1;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 4rem 2rem;
+            color: var(--text-muted);
+        }
+
+        .empty-state svg {
+            width: 80px;
+            height: 80px;
+            margin-bottom: 1.5rem;
+            opacity: 0.3;
+        }
+
+        .empty-state p {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 1.25rem;
+            font-style: italic;
+        }
+
+        .knives-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+        }
+
+        @media (min-width: 600px) {
+            .knives-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        @media (min-width: 900px) {
+            .knives-grid {
+                grid-template-columns: repeat(4, 1fr);
+                max-width: 1200px;
+                margin: 0 auto;
+            }
+        }
+
+        /* Carte couteau */
+        .knife-card {
+            position: relative;
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            overflow: hidden;
+            cursor: pointer;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            border: 1px solid var(--border-subtle);
+        }
+
+        .knife-card:active {
+            transform: scale(0.98);
+        }
+
+        .knife-card.lost {
+            opacity: 0.5;
+            filter: grayscale(0.5);
+        }
+
+        .knife-card.lost::after {
+            content: 'PERDU';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate(-15deg);
+            background: rgba(180, 50, 50, 0.9);
+            color: white;
+            padding: 0.25rem 1rem;
+            font-size: 0.7rem;
+            font-weight: 500;
+            letter-spacing: 0.15em;
+            border-radius: 2px;
+        }
+
+        .knife-image {
+            aspect-ratio: 1;
+            width: 100%;
+            object-fit: cover;
+            background: var(--bg-elevated);
+        }
+
+        .knife-info {
+            padding: 0.75rem;
+        }
+
+        .knife-location {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 1rem;
+            color: var(--text-primary);
+            margin-bottom: 0.25rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .knife-country {
+            font-size: 0.7rem;
+            color: var(--accent-gold);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+        }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.85);
+            z-index: 200;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            max-height: 92vh;
+            max-height: 92dvh;
+            background: var(--bg-card);
+            border-radius: 24px 24px 0 0;
+            z-index: 201;
+            transform: translateY(100%);
+            transition: transform 0.4s cubic-bezier(0.32, 0.72, 0, 1);
+            overflow-y: auto;
+            overscroll-behavior: contain;
+        }
+
+        .modal-overlay.active .modal {
+            transform: translateY(0);
+        }
+
+        .modal-handle {
+            width: 36px;
+            height: 4px;
+            background: var(--text-muted);
+            border-radius: 2px;
+            margin: 12px auto 0;
+            opacity: 0.5;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.25rem 1.5rem;
+            border-bottom: 1px solid var(--border-subtle);
+            position: sticky;
+            top: 0;
+            background: var(--bg-card);
+            z-index: 10;
+        }
+
+        .modal-title {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 1.25rem;
+            font-weight: 400;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 1.5rem;
+            cursor: pointer;
+            padding: 0.5rem;
+            line-height: 1;
+        }
+
+        .modal-body {
+            padding: 1.5rem;
+        }
+
+        /* Formulaire */
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.15em;
+            color: var(--text-muted);
+            margin-bottom: 0.5rem;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 0.875rem 1rem;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border-subtle);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-family: 'Jost', sans-serif;
+            font-size: 1rem;
+            transition: border-color 0.2s ease;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: var(--accent-gold);
+        }
+
+        .form-input::placeholder {
+            color: var(--text-muted);
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        /* Image upload */
+        .image-upload {
+            position: relative;
+            aspect-ratio: 4/3;
+            background: var(--bg-elevated);
+            border: 2px dashed var(--border-subtle);
+            border-radius: var(--radius);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            overflow: hidden;
+            transition: border-color 0.2s ease;
+        }
+
+        .image-upload:hover,
+        .image-upload:focus-within {
+            border-color: var(--accent-gold);
+        }
+
+        .image-upload input {
+            position: absolute;
+            inset: 0;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        .image-upload svg {
+            width: 40px;
+            height: 40px;
+            fill: var(--text-muted);
+            margin-bottom: 0.75rem;
+        }
+
+        .image-upload span {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .image-upload img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* Toggle switch pour "Perdu" */
+        .toggle-group {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .toggle {
+            position: relative;
+            width: 50px;
+            height: 28px;
+            background: var(--bg-elevated);
+            border-radius: 14px;
+            cursor: pointer;
+            transition: background 0.3s ease;
+        }
+
+        .toggle::after {
+            content: '';
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 22px;
+            height: 22px;
+            background: var(--text-muted);
+            border-radius: 50%;
+            transition: transform 0.3s ease, background 0.3s ease;
+        }
+
+        .toggle.active {
+            background: rgba(180, 50, 50, 0.3);
+        }
+
+        .toggle.active::after {
+            transform: translateX(22px);
+            background: #b43232;
+        }
+
+        /* Boutons du formulaire */
+        .form-actions {
+            display: flex;
+            gap: 1rem;
+            margin-top: 2rem;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 1rem;
+            border: none;
+            border-radius: 8px;
+            font-family: 'Jost', sans-serif;
+            font-size: 0.9rem;
+            font-weight: 500;
+            letter-spacing: 0.05em;
+            cursor: pointer;
+            transition: transform 0.2s ease, opacity 0.2s ease;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-gold) 0%, var(--accent-copper) 100%);
+            color: var(--bg-deep);
+        }
+
+        .btn-secondary {
+            background: var(--bg-elevated);
+            color: var(--text-secondary);
+        }
+
+        .btn-danger {
+            background: rgba(180, 50, 50, 0.2);
+            color: #e05050;
+        }
+
+        /* Vue détail */
+        .detail-image {
+            width: 100%;
+            aspect-ratio: 4/3;
+            object-fit: cover;
+            border-radius: var(--radius);
+            margin-bottom: 1.5rem;
+        }
+
+        .detail-header {
+            margin-bottom: 1.5rem;
+        }
+
+        .detail-city {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 2rem;
+            font-weight: 400;
+            margin-bottom: 0.25rem;
+        }
+
+        .detail-country {
+            font-size: 0.8rem;
+            color: var(--accent-gold);
+            text-transform: uppercase;
+            letter-spacing: 0.15em;
+        }
+
+        .detail-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .detail-item {
+            background: var(--bg-elevated);
+            padding: 1rem;
+            border-radius: 8px;
+        }
+
+        .detail-item-label {
+            font-size: 0.65rem;
+            text-transform: uppercase;
+            letter-spacing: 0.15em;
+            color: var(--text-muted);
+            margin-bottom: 0.5rem;
+        }
+
+        .detail-item-value {
+            font-size: 0.95rem;
+            color: var(--text-primary);
+        }
+
+        .detail-item.full {
+            grid-column: 1 / -1;
+        }
+
+        .detail-price {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            font-style: italic;
+        }
+
+        /* Filtres */
+        .filters {
+            display: flex;
+            gap: 0.5rem;
+            padding: 0 1.25rem 1rem;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+        }
+
+        .filters::-webkit-scrollbar {
+            display: none;
+        }
+
+        .filter-btn {
+            padding: 0.5rem 1rem;
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 20px;
+            color: var(--text-secondary);
+            font-family: 'Jost', sans-serif;
+            font-size: 0.8rem;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .filter-btn.active {
+            background: var(--accent-gold);
+            border-color: var(--accent-gold);
+            color: var(--bg-deep);
+        }
+
+        /* Animations */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .knife-card {
+            animation: fadeInUp 0.4s ease backwards;
+        }
+
+        /* PWA Install Banner */
+        .install-banner {
+            position: fixed;
+            bottom: 6rem;
+            left: 1.25rem;
+            right: 1.25rem;
+            background: var(--bg-elevated);
+            border: 1px solid var(--accent-gold);
+            border-radius: var(--radius);
+            padding: 1rem;
+            display: none;
+            align-items: center;
+            gap: 1rem;
+            z-index: 80;
+            box-shadow: var(--shadow-deep);
+        }
+
+        .install-banner.show {
+            display: flex;
+        }
+
+        .install-banner p {
+            flex: 1;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .install-banner button {
+            padding: 0.5rem 1rem;
+            background: var(--accent-gold);
+            border: none;
+            border-radius: 6px;
+            color: var(--bg-deep);
+            font-family: 'Jost', sans-serif;
+            font-size: 0.8rem;
+            font-weight: 500;
+            cursor: pointer;
+        }
+
+        .install-banner .close-banner {
+            background: none;
+            color: var(--text-muted);
+            padding: 0.5rem;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="header-content">
+            <div class="logo">
+                <svg class="logo-icon" viewBox="0 0 24 24">
+                    <path d="M21.71 6.29a1 1 0 0 0-1.42 0l-7.29 7.3-1.29-1.3 7.29-7.29a1 1 0 1 0-1.42-1.42L10.3 10.87 9 9.59l7.29-7.3A1 1 0 1 0 14.87.88L7.58 8.17l-.29-.29a1 1 0 0 0-1.41 0l-3.59 3.59a4 4 0 0 0 0 5.65l4.59 4.59a4 4 0 0 0 5.65 0l3.59-3.59a1 1 0 0 0 0-1.41l-.29-.29 7.29-7.29a1 1 0 0 0 .59-.84Z"/>
+                </svg>
+                <h1>Ma Collection</h1>
+            </div>
+            <div class="header-actions">
+                <button class="icon-btn" id="exportBtn" title="Exporter">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
+                </button>
+                <button class="icon-btn" id="importBtn" title="Importer">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 16h6v-6h4l-7-7-7 7h4v6zm-4 2h14v2H5v-2z"/></svg>
+                </button>
+                <span class="stats"><span class="stat-value" id="totalCount">0</span> couteaux</span>
+            </div>
+            <input type="file" id="importInput" accept=".json" style="display: none;">
+        </div>
+    </header>
+
+    <div class="filters" id="filters">
+        <button class="filter-btn active" data-filter="all">Tous</button>
+    </div>
+
+    <main class="collection" id="collection">
+        <div class="empty-state" id="emptyState">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+                <path d="M21.71 6.29a1 1 0 0 0-1.42 0l-7.29 7.3-1.29-1.3 7.29-7.29a1 1 0 1 0-1.42-1.42L10.3 10.87 9 9.59l7.29-7.3A1 1 0 1 0 14.87.88L7.58 8.17l-.29-.29a1 1 0 0 0-1.41 0l-3.59 3.59a4 4 0 0 0 0 5.65l4.59 4.59a4 4 0 0 0 5.65 0l3.59-3.59a1 1 0 0 0 0-1.41l-.29-.29 7.29-7.29a1 1 0 0 0 .59-.84Z"/>
+            </svg>
+            <p>Aucun couteau dans ta collection.<br>Ajoute ton premier souvenir !</p>
+        </div>
+        <div class="knives-grid" id="knivesGrid"></div>
+    </main>
+
+    <button class="add-btn" id="addBtn">+</button>
+
+    <!-- Modal Ajout/Édition -->
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal" id="modal">
+            <div class="modal-handle"></div>
+            <div class="modal-header">
+                <h2 class="modal-title" id="modalTitle">Nouveau Couteau</h2>
+                <button class="modal-close" id="modalClose">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="knifeForm">
+                    <div class="form-group">
+                        <label class="form-label">Photo</label>
+                        <div class="image-upload" id="imageUpload">
+                            <input type="file" accept="image/*" id="imageInput">
+                            <svg viewBox="0 0 24 24">
+                                <path d="M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3 3.5-4.5 4.5 6H5l3.5-4.5z"/>
+                            </svg>
+                            <span>Ajouter une photo</span>
+                            <img id="imagePreview" style="display: none;">
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Ville</label>
+                            <input type="text" class="form-input" id="cityInput" placeholder="ex: Marrakech" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Pays</label>
+                            <input type="text" class="form-input" id="countryInput" placeholder="ex: Maroc" required>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Voyage / Occasion</label>
+                        <input type="text" class="form-input" id="tripInput" placeholder="ex: Road trip 2024">
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Date d'achat</label>
+                            <input type="date" class="form-input" id="dateInput">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Prix (optionnel)</label>
+                            <input type="text" class="form-input" id="priceInput" placeholder="ex: 25€">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Rangement</label>
+                        <input type="text" class="form-input" id="storageInput" placeholder="ex: Tiroir cuisine">
+                    </div>
+
+                    <div class="form-group">
+                        <div class="toggle-group">
+                            <label class="form-label" style="margin: 0;">Couteau perdu</label>
+                            <div class="toggle" id="lostToggle"></div>
+                        </div>
+                    </div>
+
+                    <div class="form-actions" id="formActions">
+                        <button type="button" class="btn btn-secondary" id="cancelBtn">Annuler</button>
+                        <button type="submit" class="btn btn-primary" id="saveBtn">Enregistrer</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Détail -->
+    <div class="modal-overlay" id="detailOverlay">
+        <div class="modal" id="detailModal">
+            <div class="modal-handle"></div>
+            <div class="modal-header">
+                <h2 class="modal-title">Détails</h2>
+                <button class="modal-close" id="detailClose">&times;</button>
+            </div>
+            <div class="modal-body" id="detailBody">
+                <!-- Contenu dynamique -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Install Banner -->
+    <div class="install-banner" id="installBanner">
+        <p>Installe l'app pour un accès rapide</p>
+        <button id="installBtn">Installer</button>
+        <button class="close-banner" id="closeBanner">&times;</button>
+    </div>
+
+    <script>
+        // === DATABASE ===
+        const DB_NAME = 'KnifeCollectionDB';
+        const DB_VERSION = 1;
+        const STORE_NAME = 'knives';
+        let db;
+
+        function openDB() {
+            return new Promise((resolve, reject) => {
+                const request = indexedDB.open(DB_NAME, DB_VERSION);
+                
+                request.onerror = () => reject(request.error);
+                request.onsuccess = () => {
+                    db = request.result;
+                    resolve(db);
+                };
+                
+                request.onupgradeneeded = (e) => {
+                    const database = e.target.result;
+                    if (!database.objectStoreNames.contains(STORE_NAME)) {
+                        const store = database.createObjectStore(STORE_NAME, { keyPath: 'id', autoIncrement: true });
+                        store.createIndex('country', 'country', { unique: false });
+                        store.createIndex('date', 'date', { unique: false });
+                    }
+                };
+            });
+        }
+
+        function getAllKnives() {
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(STORE_NAME, 'readonly');
+                const store = tx.objectStore(STORE_NAME);
+                const request = store.getAll();
+                request.onsuccess = () => resolve(request.result);
+                request.onerror = () => reject(request.error);
+            });
+        }
+
+        function addKnife(knife) {
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(STORE_NAME, 'readwrite');
+                const store = tx.objectStore(STORE_NAME);
+                const request = store.add(knife);
+                request.onsuccess = () => resolve(request.result);
+                request.onerror = () => reject(request.error);
+            });
+        }
+
+        function updateKnife(knife) {
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(STORE_NAME, 'readwrite');
+                const store = tx.objectStore(STORE_NAME);
+                const request = store.put(knife);
+                request.onsuccess = () => resolve(request.result);
+                request.onerror = () => reject(request.error);
+            });
+        }
+
+        function deleteKnife(id) {
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(STORE_NAME, 'readwrite');
+                const store = tx.objectStore(STORE_NAME);
+                const request = store.delete(id);
+                request.onsuccess = () => resolve();
+                request.onerror = () => reject(request.error);
+            });
+        }
+
+        // === UI ===
+        const elements = {
+            grid: document.getElementById('knivesGrid'),
+            emptyState: document.getElementById('emptyState'),
+            totalCount: document.getElementById('totalCount'),
+            filters: document.getElementById('filters'),
+            addBtn: document.getElementById('addBtn'),
+            modalOverlay: document.getElementById('modalOverlay'),
+            modal: document.getElementById('modal'),
+            modalTitle: document.getElementById('modalTitle'),
+            modalClose: document.getElementById('modalClose'),
+            form: document.getElementById('knifeForm'),
+            formActions: document.getElementById('formActions'),
+            imageUpload: document.getElementById('imageUpload'),
+            imageInput: document.getElementById('imageInput'),
+            imagePreview: document.getElementById('imagePreview'),
+            cityInput: document.getElementById('cityInput'),
+            countryInput: document.getElementById('countryInput'),
+            tripInput: document.getElementById('tripInput'),
+            dateInput: document.getElementById('dateInput'),
+            priceInput: document.getElementById('priceInput'),
+            storageInput: document.getElementById('storageInput'),
+            lostToggle: document.getElementById('lostToggle'),
+            cancelBtn: document.getElementById('cancelBtn'),
+            detailOverlay: document.getElementById('detailOverlay'),
+            detailModal: document.getElementById('detailModal'),
+            detailClose: document.getElementById('detailClose'),
+            detailBody: document.getElementById('detailBody'),
+            installBanner: document.getElementById('installBanner'),
+            installBtn: document.getElementById('installBtn'),
+            closeBanner: document.getElementById('closeBanner'),
+            exportBtn: document.getElementById('exportBtn'),
+            importBtn: document.getElementById('importBtn'),
+            importInput: document.getElementById('importInput')
+        };
+
+        let knives = [];
+        let currentFilter = 'all';
+        let editingId = null;
+        let currentImage = null;
+        let deferredPrompt = null;
+
+        async function init() {
+            await openDB();
+            knives = await getAllKnives();
+            renderFilters();
+            renderKnives();
+            setupEventListeners();
+        }
+
+        function renderFilters() {
+            const countries = [...new Set(knives.map(k => k.country))].sort();
+            elements.filters.innerHTML = `
+                <button class="filter-btn ${currentFilter === 'all' ? 'active' : ''}" data-filter="all">Tous</button>
+                ${countries.map(c => `
+                    <button class="filter-btn ${currentFilter === c ? 'active' : ''}" data-filter="${c}">${c}</button>
+                `).join('')}
+            `;
+        }
+
+        function renderKnives() {
+            const filtered = currentFilter === 'all' 
+                ? knives 
+                : knives.filter(k => k.country === currentFilter);
+            
+            elements.totalCount.textContent = knives.length;
+            
+            if (filtered.length === 0) {
+                elements.emptyState.style.display = 'block';
+                elements.grid.innerHTML = '';
+                return;
+            }
+            
+            elements.emptyState.style.display = 'none';
+            
+            // Trier par date (plus récent d'abord)
+            filtered.sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0));
+            
+            elements.grid.innerHTML = filtered.map((knife, index) => `
+                <div class="knife-card ${knife.lost ? 'lost' : ''}" data-id="${knife.id}" style="animation-delay: ${index * 0.05}s">
+                    ${knife.image 
+                        ? `<img class="knife-image" src="${knife.image}" alt="${knife.city}">`
+                        : `<div class="knife-image"></div>`
+                    }
+                    <div class="knife-info">
+                        <div class="knife-location">${knife.city}</div>
+                        <div class="knife-country">${knife.country}</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function setupEventListeners() {
+            // Ajouter
+            elements.addBtn.addEventListener('click', () => openModal());
+            
+            // Fermer modals
+            elements.modalClose.addEventListener('click', closeModal);
+            elements.cancelBtn.addEventListener('click', closeModal);
+            elements.modalOverlay.addEventListener('click', (e) => {
+                if (e.target === elements.modalOverlay) closeModal();
+            });
+            
+            elements.detailClose.addEventListener('click', closeDetailModal);
+            elements.detailOverlay.addEventListener('click', (e) => {
+                if (e.target === elements.detailOverlay) closeDetailModal();
+            });
+            
+            // Image upload
+            elements.imageInput.addEventListener('change', handleImageUpload);
+            
+            // Toggle perdu
+            elements.lostToggle.addEventListener('click', () => {
+                elements.lostToggle.classList.toggle('active');
+            });
+            
+            // Formulaire
+            elements.form.addEventListener('submit', handleSubmit);
+            
+            // Filtres
+            elements.filters.addEventListener('click', (e) => {
+                if (e.target.classList.contains('filter-btn')) {
+                    currentFilter = e.target.dataset.filter;
+                    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+                    e.target.classList.add('active');
+                    renderKnives();
+                }
+            });
+            
+            // Click sur carte
+            elements.grid.addEventListener('click', (e) => {
+                const card = e.target.closest('.knife-card');
+                if (card) {
+                    const id = parseInt(card.dataset.id);
+                    openDetailModal(id);
+                }
+            });
+            
+            // Install PWA
+            window.addEventListener('beforeinstallprompt', (e) => {
+                e.preventDefault();
+                deferredPrompt = e;
+                elements.installBanner.classList.add('show');
+            });
+            
+            elements.installBtn.addEventListener('click', async () => {
+                if (deferredPrompt) {
+                    deferredPrompt.prompt();
+                    const result = await deferredPrompt.userChoice;
+                    deferredPrompt = null;
+                    elements.installBanner.classList.remove('show');
+                }
+            });
+            
+            elements.closeBanner.addEventListener('click', () => {
+                elements.installBanner.classList.remove('show');
+            });
+
+            // Export/Import
+            elements.exportBtn.addEventListener('click', exportCollection);
+            elements.importBtn.addEventListener('click', () => elements.importInput.click());
+            elements.importInput.addEventListener('change', importCollection);
+        }
+
+        function openModal(knife = null) {
+            editingId = knife ? knife.id : null;
+            elements.modalTitle.textContent = knife ? 'Modifier' : 'Nouveau Couteau';
+            
+            // Reset form
+            elements.form.reset();
+            elements.imagePreview.style.display = 'none';
+            elements.lostToggle.classList.remove('active');
+            currentImage = null;
+            
+            // Si édition, remplir les champs
+            if (knife) {
+                elements.cityInput.value = knife.city || '';
+                elements.countryInput.value = knife.country || '';
+                elements.tripInput.value = knife.trip || '';
+                elements.dateInput.value = knife.date || '';
+                elements.priceInput.value = knife.price || '';
+                elements.storageInput.value = knife.storage || '';
+                if (knife.lost) elements.lostToggle.classList.add('active');
+                if (knife.image) {
+                    currentImage = knife.image;
+                    elements.imagePreview.src = knife.image;
+                    elements.imagePreview.style.display = 'block';
+                }
+                
+                // Ajouter bouton supprimer si édition
+                if (!document.getElementById('deleteBtn')) {
+                    const deleteBtn = document.createElement('button');
+                    deleteBtn.type = 'button';
+                    deleteBtn.id = 'deleteBtn';
+                    deleteBtn.className = 'btn btn-danger';
+                    deleteBtn.textContent = 'Supprimer';
+                    deleteBtn.addEventListener('click', () => handleDelete(knife.id));
+                    elements.formActions.insertBefore(deleteBtn, elements.formActions.firstChild);
+                }
+            } else {
+                // Enlever bouton supprimer
+                const deleteBtn = document.getElementById('deleteBtn');
+                if (deleteBtn) deleteBtn.remove();
+            }
+            
+            elements.modalOverlay.classList.add('active');
+        }
+
+        function closeModal() {
+            elements.modalOverlay.classList.remove('active');
+            editingId = null;
+        }
+
+        function openDetailModal(id) {
+            const knife = knives.find(k => k.id === id);
+            if (!knife) return;
+            
+            const formatDate = (dateStr) => {
+                if (!dateStr) return '—';
+                const d = new Date(dateStr);
+                return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+            };
+            
+            elements.detailBody.innerHTML = `
+                ${knife.image ? `<img class="detail-image" src="${knife.image}" alt="${knife.city}">` : ''}
+                <div class="detail-header">
+                    <h3 class="detail-city">${knife.city}</h3>
+                    <div class="detail-country">${knife.country}</div>
+                </div>
+                <div class="detail-grid">
+                    ${knife.trip ? `
+                        <div class="detail-item full">
+                            <div class="detail-item-label">Voyage / Occasion</div>
+                            <div class="detail-item-value">${knife.trip}</div>
+                        </div>
+                    ` : ''}
+                    <div class="detail-item">
+                        <div class="detail-item-label">Date</div>
+                        <div class="detail-item-value">${formatDate(knife.date)}</div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-item-label">Rangement</div>
+                        <div class="detail-item-value">${knife.storage || '—'}</div>
+                    </div>
+                    ${knife.price ? `
+                        <div class="detail-item full">
+                            <div class="detail-item-label">Prix</div>
+                            <div class="detail-item-value detail-price">${knife.price}</div>
+                        </div>
+                    ` : ''}
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn btn-secondary" id="editFromDetail">Modifier</button>
+                </div>
+            `;
+            
+            document.getElementById('editFromDetail').addEventListener('click', () => {
+                closeDetailModal();
+                setTimeout(() => openModal(knife), 300);
+            });
+            
+            elements.detailOverlay.classList.add('active');
+        }
+
+        function closeDetailModal() {
+            elements.detailOverlay.classList.remove('active');
+        }
+
+        function handleImageUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                // Compresser l'image
+                const img = new Image();
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    const maxSize = 800;
+                    let width = img.width;
+                    let height = img.height;
+                    
+                    if (width > height && width > maxSize) {
+                        height *= maxSize / width;
+                        width = maxSize;
+                    } else if (height > maxSize) {
+                        width *= maxSize / height;
+                        height = maxSize;
+                    }
+                    
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, width, height);
+                    
+                    currentImage = canvas.toDataURL('image/jpeg', 0.8);
+                    elements.imagePreview.src = currentImage;
+                    elements.imagePreview.style.display = 'block';
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        async function handleSubmit(e) {
+            e.preventDefault();
+            
+            const knife = {
+                city: elements.cityInput.value.trim(),
+                country: elements.countryInput.value.trim(),
+                trip: elements.tripInput.value.trim(),
+                date: elements.dateInput.value,
+                price: elements.priceInput.value.trim(),
+                storage: elements.storageInput.value.trim(),
+                lost: elements.lostToggle.classList.contains('active'),
+                image: currentImage
+            };
+            
+            if (editingId) {
+                knife.id = editingId;
+                await updateKnife(knife);
+            } else {
+                await addKnife(knife);
+            }
+            
+            knives = await getAllKnives();
+            renderFilters();
+            renderKnives();
+            closeModal();
+        }
+
+        async function handleDelete(id) {
+            if (confirm('Supprimer ce couteau de ta collection ?')) {
+                await deleteKnife(id);
+                knives = await getAllKnives();
+                renderFilters();
+                renderKnives();
+                closeModal();
+            }
+        }
+
+        // === EXPORT/IMPORT ===
+        function exportCollection() {
+            if (knives.length === 0) {
+                alert('Ta collection est vide !');
+                return;
+            }
+            
+            const data = {
+                version: 1,
+                exportDate: new Date().toISOString(),
+                knives: knives
+            };
+            
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `ma-collection-couteaux-${new Date().toISOString().split('T')[0]}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        async function importCollection(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            try {
+                const text = await file.text();
+                const data = JSON.parse(text);
+                
+                // Validation basique
+                if (!data.knives || !Array.isArray(data.knives)) {
+                    throw new Error('Format invalide');
+                }
+                
+                const count = data.knives.length;
+                const action = knives.length > 0 
+                    ? confirm(`Importer ${count} couteaux ?\n\nChoisir :\n• OK = FUSIONNER avec ta collection actuelle\n• Annuler = Ne rien faire\n\n(Pour remplacer, exporte d'abord puis supprime manuellement)`)
+                    : confirm(`Importer ${count} couteaux ?`);
+                
+                if (!action) {
+                    e.target.value = '';
+                    return;
+                }
+                
+                // Importer les couteaux (sans les IDs pour éviter les conflits)
+                for (const knife of data.knives) {
+                    const newKnife = { ...knife };
+                    delete newKnife.id; // Laisser IndexedDB générer un nouvel ID
+                    await addKnife(newKnife);
+                }
+                
+                knives = await getAllKnives();
+                renderFilters();
+                renderKnives();
+                
+                alert(`✅ ${count} couteaux importés avec succès !`);
+                
+            } catch (err) {
+                alert('❌ Erreur lors de l\'import. Vérifie que le fichier est valide.');
+                console.error(err);
+            }
+            
+            e.target.value = ''; // Reset pour permettre de réimporter le même fichier
+        }
+
+        // === SERVICE WORKER ===
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('sw.js').catch(() => {});
+        }
+
+        // Initialisation
+        init();
+    </script>
+</body>
+</html>
